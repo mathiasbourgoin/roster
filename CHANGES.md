@@ -1,5 +1,29 @@
 # Changes
 
+## Unreleased
+
+### Changed
+
+- **roster-research 1.5.1**: a code-intel pack that is not installed goes to `skipped[]`, not to
+  the friction log. A pack that is installed but unusable still records a friction line.
+- **roster-review 2.7.2 and normalizer 2.1.0**: a non-empty `rejected[]` adds a count to
+  `warnings[]`, and the one-liner surfaces every normalizer warning. A verdict once went out with
+  9 of 10 findings silently rejected for lowercase severities.
+- **Review-tool bundle 1.12.0**: `xruntime-exec.sh` passes `-o` (`--output-last-message`) to
+  codex and prints only the final answer on success. The banner and prompt echo made codex-cli
+  0.167 reviews non-conforming. `--out` still keeps the full log.
+- **human-validation 1.1.0**: each quiz question quotes the text it asks about, never an ID, a
+  step number or a short name alone.
+- **roster-review 2.7.3**: the review diff and log use `origin/main` after a fetch, not the local
+  `main` branch, which is often stale in a worktree session. A consumer review once read 141
+  files instead of 76. Without an `origin` remote, the base stays `main`.
+- **claims-reconcile**: without `--output-dir`, `project` and `check` pick the projection folder
+  in this order: `kb/` when it holds a marked projection, then the first direct subfolder of
+  `kb/` that holds one (for example `kb/claims`), then `kb/` as before. A bare `check --root .` in the skills now works in projects
+  that keep their projection in a subfolder. It reported every projection as stale there, and a
+  bare `project` overwrote hand-written `kb/` files. Limit: a project with hand-written `kb/`
+  files and no projection yet still needs `--output-dir` for its first `project`.
+
 ## v3.0.0 — Roadmaps, Express Lite, local telemetry and pipeline observation
 
 Released 2026-11-17 from `main`. This version also carries everything that was prepared as

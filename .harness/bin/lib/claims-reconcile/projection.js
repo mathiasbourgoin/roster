@@ -169,7 +169,7 @@ function project(root, options = {}) {
   if (state.managed_documents === 0) {
     return { status: "legacy/no-managed-claims", model_digest: state.model_digest, freshness_digest: null, files: [] };
   }
-  const outputDir = resolveProjectionDirectory(state.root, options.outputDir || "kb", true);
+  const outputDir = resolveProjectionDirectory(state.root, options.outputDir || defaultOutputDir(state.root), true);
   assertProjectionTargetsSafe(state.root, outputDir, ["index.md", "properties.md", "spec.md"]);
   const propertiesPath = path.join(outputDir, "properties.md");
   const existingProperties = fs.existsSync(propertiesPath) ? fs.readFileSync(propertiesPath, "utf8") : "";
@@ -197,6 +197,27 @@ function readProjectionDigest(file) {
   }
 }
 
+const PROJECTION_NAMES = ["index.md", "properties.md", "spec.md"];
+
+function holdsProjection(dir) {
+  return PROJECTION_NAMES.some((name) => readProjectionDigest(path.join(dir, name)) !== null);
+}
+
+// Without --output-dir: kb/ if it holds a marked projection, else the first direct subfolder of
+// kb/ (by name, symlinks skipped) that does, else kb/. A project that keeps its projection in
+// kb/claims then needs no flag, and a bare command never targets hand-written kb/ files there.
+function defaultOutputDir(root) {
+  const kb = path.join(root, "kb");
+  const stat = fs.existsSync(kb) ? fs.lstatSync(kb) : null;
+  if (!stat || !stat.isDirectory() || holdsProjection(kb)) return "kb";
+  const found = fs.readdirSync(kb, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort()
+    .find((name) => holdsProjection(path.join(kb, name)));
+  return found ? `kb/${found}` : "kb";
+}
+
 function projectionStatus(root, outputDir, name, expectedDigest, expectedContent) {
   const file = path.join(outputDir, name);
   if (!fs.existsSync(file)) return { file: relativePosix(root, file), status: "missing" };
@@ -211,7 +232,7 @@ function checkFreshness(root, options = {}) {
     return { fresh: true, status: "legacy/no-managed-claims", expected_digest: null, projections: [] };
   }
   const expected = freshness(state).digest;
-  const outputDir = resolveProjectionDirectory(state.root, options.outputDir || "kb", false);
+  const outputDir = resolveProjectionDirectory(state.root, options.outputDir || defaultOutputDir(state.root), false);
   assertProjectionTargetsSafe(state.root, outputDir, ["index.md", "properties.md", "spec.md"]);
   const expectedFiles = renderProjections(state);
   const projections = ["index.md", "properties.md", "spec.md"]

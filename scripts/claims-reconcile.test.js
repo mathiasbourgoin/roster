@@ -665,3 +665,36 @@ test("[workflow-compatibility] installed freshness hook executes and blocks stal
   assert.equal(stale.status, 1, `${stale.stdout}\n${stale.stderr}`);
   assert.match(stale.stdout, /"outcome": "abort"/);
 });
+
+test("[default-output-dir] without --output-dir the marked projection folder is used", () => {
+  const directlyInKb = (file) => /^kb\/[^/]+$/.test(file);
+  const inClaims = (file) => file.startsWith("kb/claims/");
+
+  const root = validRoot();
+  write(root, "kb/spec.md", "# Hand-written spec\n");
+  project(root, { outputDir: "kb/claims" });
+  const checked = checkFreshness(root);
+  assert.equal(checked.fresh, true);
+  assert.ok(checked.projections.every((item) => inClaims(item.file)));
+  assert.ok(project(root).files.every(inClaims));
+  assert.equal(fs.readFileSync(path.join(root, "kb/spec.md"), "utf8"), "# Hand-written spec\n");
+
+  const plain = validRoot();
+  assert.ok(project(plain).files.every(directlyInKb));
+
+  const explicit = validRoot();
+  project(explicit, { outputDir: "kb/claims" });
+  assert.ok(project(explicit, { outputDir: "kb" }).files.every(directlyInKb));
+
+  const both = validRoot();
+  project(both);
+  project(both, { outputDir: "kb/claims" });
+  assert.ok(checkFreshness(both).projections.every((item) => directlyInKb(item.file)));
+
+  const linked = validRoot();
+  const other = validRoot();
+  project(other, { outputDir: "kb/claims" });
+  fs.mkdirSync(path.join(linked, "kb"));
+  fs.symlinkSync(path.join(other, "kb/claims"), path.join(linked, "kb/claims"));
+  assert.ok(checkFreshness(linked).projections.every((item) => directlyInKb(item.file)));
+});

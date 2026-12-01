@@ -2,7 +2,7 @@
 name: roster-review
 description: Performs a fix-first code review with conditional specialists and a GO/NO-GO verdict.
 when_to_use: "Use after roster-implement completes, before QA. Trigger: 'review this', 'roster-review'."
-version: 2.7.1
+version: 2.7.3
 domain: pipeline
 phase: review
 preamble: true
@@ -85,7 +85,7 @@ Require any available claims `check` and task-context freshness; legacy passes.
 Read in order:
 1. `briefs/<task>-reviewer.md` — context and points of attention
 2. `briefs/<task>-impl.md` — modified files and decisions made
-3. `git diff main...HEAD` — the complete diff
+3. `git diff "$BASE"...HEAD` — the complete diff (`$BASE` from Step 1)
 
 If `briefs/<task>-impl.md` is absent: ⛔ stop — review cannot start without the implementation scope.
 
@@ -96,11 +96,13 @@ If `briefs/<task>-impl.md` is absent: ⛔ stop — review cannot start without t
 ### 1. Read the diff
 
 ```bash
-git diff main...HEAD
+# Base = origin/main after a fetch: a worktree's local main is often stale.
+BASE=main; git fetch -q origin 2>/dev/null && BASE=origin/main
+git diff "$BASE"...HEAD
 git diff --cached
 git diff
 git ls-files --others --exclude-standard
-git log main...HEAD --oneline
+git log "$BASE"...HEAD --oneline
 ```
 
 Read every changed file in full, including each untracked file listed above.
@@ -341,9 +343,9 @@ any RESOLVED entry with no linked check at all — INV-2: flip its `status` back
 returns), or `dispositions.pending_check[]` (a RESOLVED, check-linked entry the report doesn't
 cover yet — resolve it after THIS round's gate run from THIS round's fresh report, one bounded
 re-gate if it turns out to be a reopen, §5.5). Schema-invalid input lands in `rejected[]` with a
-reason — never silently dropped. `--prior` also gets the caller's `--round` cross-checked against
-the lifecycle witness (§5.5); a mismatch lands in `warnings[]` — surface it in the one-liner (§7),
-never silently proceed on a drifted round. Merge its output into the draft verdict; stamp
+reason, plus a count in `warnings[]`. `--prior` also gets the caller's `--round` cross-checked
+against the lifecycle witness (§5.5); a mismatch lands in `warnings[]`. Surface every normalizer
+warning in the one-liner (§7) — never proceed on one silently. Merge its output into the draft verdict; stamp
 `normalized_by` with its `normalizer_version`.
 
 **Invocation trace (R-5, FR-165/FR-166):** given `--task`/`--round`/`--cycle` above, the normalizer
