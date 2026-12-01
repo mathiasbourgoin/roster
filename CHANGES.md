@@ -17,6 +17,12 @@
 - **roster-review 2.7.3**: the review diff and log use `origin/main` after a fetch, not the local
   `main` branch, which is often stale in a worktree session. A consumer review once read 141
   files instead of 76. Without an `origin` remote, the base stays `main`.
+- **claims-reconcile**: without `--output-dir`, `project` and `check` pick the projection folder
+  in this order: `kb/` when it holds a marked projection, then the first direct subfolder of
+  `kb/` that holds one (for example `kb/claims`), then `kb/` as before. A bare `check --root .` in the skills now works in projects
+  that keep their projection in a subfolder. It reported every projection as stale there, and a
+  bare `project` overwrote hand-written `kb/` files. Limit: a project with hand-written `kb/`
+  files and no projection yet still needs `--output-dir` for its first `project`.
 
 ## v3.0.0 — Roadmaps, Express Lite, local telemetry and pipeline observation
 
