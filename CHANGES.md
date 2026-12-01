@@ -14,6 +14,9 @@
   0.167 reviews non-conforming. `--out` still keeps the full log.
 - **human-validation 1.1.0**: each quiz question quotes the text it asks about, never an ID, a
   step number or a short name alone.
+- **roster-review 2.7.3**: the review diff and log use `origin/main` after a fetch, not the local
+  `main` branch, which is often stale in a worktree session. A consumer review once read 141
+  files instead of 76. Without an `origin` remote, the base stays `main`.
 
 ## v3.0.0 — Roadmaps, Express Lite, local telemetry and pipeline observation
 

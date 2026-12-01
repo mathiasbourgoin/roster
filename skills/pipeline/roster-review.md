@@ -2,7 +2,7 @@
 name: roster-review
 description: Performs a fix-first code review with conditional specialists and a GO/NO-GO verdict.
 when_to_use: "Use after roster-implement completes, before QA. Trigger: 'review this', 'roster-review'."
-version: 2.7.2
+version: 2.7.3
 domain: pipeline
 phase: review
 preamble: true
@@ -85,7 +85,7 @@ Require any available claims `check` and task-context freshness; legacy passes.
 Read in order:
 1. `briefs/<task>-reviewer.md` — context and points of attention
 2. `briefs/<task>-impl.md` — modified files and decisions made
-3. `git diff main...HEAD` — the complete diff
+3. `git diff "$BASE"...HEAD` — the complete diff (`$BASE` from Step 1)
 
 If `briefs/<task>-impl.md` is absent: ⛔ stop — review cannot start without the implementation scope.
 
@@ -96,11 +96,13 @@ If `briefs/<task>-impl.md` is absent: ⛔ stop — review cannot start without t
 ### 1. Read the diff
 
 ```bash
-git diff main...HEAD
+# Base = origin/main after a fetch: a worktree's local main is often stale.
+BASE=main; git fetch -q origin 2>/dev/null && BASE=origin/main
+git diff "$BASE"...HEAD
 git diff --cached
 git diff
 git ls-files --others --exclude-standard
-git log main...HEAD --oneline
+git log "$BASE"...HEAD --oneline
 ```
 
 Read every changed file in full, including each untracked file listed above.
